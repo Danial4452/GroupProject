@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 public class LevelTrigger : MonoBehaviour
 {
     public GameObject levelPanel;
+    [SerializeField] private GamblingUiController gamblingUi;
 
     private bool playerNearby = false;
 
@@ -35,10 +36,19 @@ public class LevelTrigger : MonoBehaviour
     }
 
     void OpenLevel()
-    {
-        Debug.Log("LEVEL 1 STARTED!");
+{
+    Debug.Log("LEVEL 1 STARTED!");
 
-        if (levelPanel != null)
-            levelPanel.SetActive(true);
+    if (levelPanel != null)
+        levelPanel.SetActive(true);
+
+    if (gamblingUi != null)
+    {
+        gamblingUi.OpenMinigame();
     }
+    else
+    {
+        Debug.LogWarning("gamblingUi не привязан на lv1trigger!");
+    }
+}
 }

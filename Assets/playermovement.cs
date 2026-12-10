@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -20,6 +19,8 @@ public class PlayerMovement : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private float horizontalInput;
     private bool jumpRequested;
+    private bool canJump = true;
+    private bool leftGroundSinceJump;
 
     void Awake()
     {
@@ -51,10 +52,23 @@ public class PlayerMovement : MonoBehaviour
 
         bool isGrounded = IsGrounded();
 
+        if (!isGrounded)
+        {
+            leftGroundSinceJump = true;
+        }
+        else if (leftGroundSinceJump && rb.linearVelocity.y <= 0.05f)
+        {
+            canJump = true;
+        }
+
         if (keyboard.spaceKey.wasPressedThisFrame &&
-            isGrounded)
+            isGrounded &&
+            canJump &&
+            !jumpRequested)
         {
             jumpRequested = true;
+            canJump = false;
+            leftGroundSinceJump = false;
         }
 
         if (spriteRenderer != null)
@@ -65,9 +79,10 @@ public class PlayerMovement : MonoBehaviour
             if (horizontalInput > 0)
                 spriteRenderer.flipX = false;
         }
+
         if (animator != null)
         {
-            animator.SetBool("isMoving",Mathf.Abs(horizontalInput) > 0.01f);
+            animator.SetBool("isMoving", Mathf.Abs(horizontalInput) > 0.01f);
         }
     }
 
@@ -94,10 +109,20 @@ public class PlayerMovement : MonoBehaviour
         if (groundCheck == null)
             return false;
 
-        return Physics2D.OverlapCircle(
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
             groundCheck.position,
             groundCheckRadius,
             groundLayer
-        ) != null;
+        );
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D hit = hits[i];
+            if (hit == null || hit.isTrigger) continue;
+            if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+            return true;
+        }
+
+        return false;
     }
 }
