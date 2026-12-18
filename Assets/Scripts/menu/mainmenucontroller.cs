@@ -1,6 +1,6 @@
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class MainMenuController : MonoBehaviour
 {
@@ -12,23 +12,45 @@ public class MainMenuController : MonoBehaviour
     [Header("Game Scene")]
     [SerializeField] private string gameScene = "Level2";
 
-    private void Start()
+    void Start()
     {
-        newGameButton.onClick.AddListener(NewGame);
-        continueButton.onClick.AddListener(ContinueGame);
-        quitButton.onClick.AddListener(QuitGame);
+        Time.timeScale = 1f;
+        GameplayLocks.SetPaused(false);
 
-        continueButton.interactable = false;
+        if (newGameButton != null) newGameButton.onClick.AddListener(NewGame);
+        if (continueButton != null)
+        {
+            continueButton.onClick.AddListener(ContinueGame);
+            continueButton.interactable = GameSaveManager.HasSavedGame();
+        }
+
+        if (quitButton != null) quitButton.onClick.AddListener(QuitGame);
     }
 
     public void NewGame()
     {
+        GameSaveManager save = FindFirstObjectByType<GameSaveManager>();
+        if (save != null)
+        {
+            save.StartNewGame();
+            return;
+        }
+
         SceneManager.LoadScene(gameScene);
     }
 
     public void ContinueGame()
     {
-        SceneManager.LoadScene(gameScene);
+        if (!GameSaveManager.HasSavedGame()) return;
+
+        GameSaveManager save = FindFirstObjectByType<GameSaveManager>();
+        if (save != null)
+        {
+            save.ContinueGame();
+            return;
+        }
+
+        SceneManager.LoadScene(PlayerPrefs.GetString(GameSaveManager.LastSceneKey, gameScene));
     }
 
     public void QuitGame()

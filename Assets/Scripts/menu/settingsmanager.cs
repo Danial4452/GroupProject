@@ -12,72 +12,63 @@ public class SettingsManager : MonoBehaviour
     [SerializeField] private Button saveBackButton;
     [SerializeField] private Button settingsButton;
 
-    private const string VolumeKey = "MasterVolume";
-    private const string FullscreenKey = "Fullscreen";
-
-    [RuntimeInitializeOnLoadMethod(
-        RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void ApplySavedSettings()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void ApplySavedSettings()
     {
-        AudioListener.volume =
-            PlayerPrefs.GetFloat(VolumeKey, 0.8f);
-
-        Screen.fullScreen =
-            PlayerPrefs.GetInt(FullscreenKey, 1) == 1;
+        GameSaveManager.ApplySettings(GameSaveManager.LoadVolume(), GameSaveManager.LoadFullscreen());
     }
 
-    private void Start()
+    void Start()
     {
-        float volume =
-            PlayerPrefs.GetFloat(VolumeKey, 0.8f);
+        float volume = GameSaveManager.LoadVolume();
+        bool fullscreen = GameSaveManager.LoadFullscreen();
 
-        bool fullscreen =
-            PlayerPrefs.GetInt(FullscreenKey, 1) == 1;
+        if (volumeSlider != null)
+        {
+            volumeSlider.SetValueWithoutNotify(volume);
+            volumeSlider.onValueChanged.AddListener(SetVolume);
+        }
 
-        volumeSlider.SetValueWithoutNotify(volume);
-        fullscreenToggle.SetIsOnWithoutNotify(fullscreen);
+        if (fullscreenToggle != null)
+        {
+            fullscreenToggle.SetIsOnWithoutNotify(fullscreen);
+            fullscreenToggle.onValueChanged.AddListener(SetFullscreen);
+        }
 
         SetVolume(volume);
 
-        volumeSlider.onValueChanged.AddListener(SetVolume);
-        fullscreenToggle.onValueChanged.AddListener(SetFullscreen);
-
-        settingsButton.onClick.AddListener(OpenSettings);
-        saveBackButton.onClick.AddListener(SaveAndBack);
-
-        settingsPanel.SetActive(false);
+        if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
+        if (saveBackButton != null) saveBackButton.onClick.AddListener(SaveAndBack);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
     }
 
     public void OpenSettings()
     {
-        settingsPanel.SetActive(true);
+        if (settingsPanel != null) settingsPanel.SetActive(true);
     }
 
     public void SetVolume(float value)
     {
-        AudioListener.volume = value;
+        bool fullscreen = fullscreenToggle != null ? fullscreenToggle.isOn : GameSaveManager.LoadFullscreen();
+        GameSaveManager.SaveSettingsStatic(value, fullscreen);
 
-        volumeValue.text =
-            Mathf.RoundToInt(value * 100) + "%";
-
-        PlayerPrefs.SetFloat(VolumeKey, value);
+        if (volumeValue != null)
+            volumeValue.text = Mathf.RoundToInt(value * 100f) + "%";
     }
 
     public void SetFullscreen(bool value)
     {
-        Screen.fullScreen = value;
-
-        PlayerPrefs.SetInt(
-            FullscreenKey, value ? 1 : 0);
+        float volume = volumeSlider != null ? volumeSlider.value : GameSaveManager.LoadVolume();
+        GameSaveManager.SaveSettingsStatic(volume, value);
     }
 
     public void SaveAndBack()
     {
         PlayerPrefs.Save();
-        settingsPanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
     }
 
-    private void OnApplicationQuit()
+    void OnApplicationQuit()
     {
         PlayerPrefs.Save();
     }
