@@ -5,6 +5,7 @@ public class LevelTrigger : MonoBehaviour
 {
     public GameObject levelPanel;
     [SerializeField] private GamblingUiController gamblingUi;
+    [SerializeField] private GameSaveManager saveManager;
 
     private bool playerNearby = false;
 
@@ -36,19 +37,28 @@ public class LevelTrigger : MonoBehaviour
     }
 
     void OpenLevel()
-{
-    Debug.Log("LEVEL 1 STARTED!");
-
-    if (levelPanel != null)
-        levelPanel.SetActive(true);
-
-    if (gamblingUi != null)
     {
-        gamblingUi.OpenMinigame();
+        Debug.Log("LEVEL 1 STARTED!");
+
+        SaveProgress();
+
+        if (levelPanel != null)
+            levelPanel.SetActive(true);
+
+        if (gamblingUi != null)
+        {
+            gamblingUi.OpenMinigame();
+        }
+        else
+        {
+            Debug.LogWarning("gamblingUi не привязан на lv1trigger!");
+        }
     }
-    else
+
+    private void SaveProgress()
     {
-        Debug.LogWarning("gamblingUi не привязан на lv1trigger!");
+        var manager = saveManager != null ? saveManager : FindFirstObjectByType<GameSaveManager>();
+        if (manager != null)
+            manager.SaveCurrentProgress();
     }
-}
 }

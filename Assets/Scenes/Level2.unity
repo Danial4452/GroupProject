@@ -13360,7 +13360,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WalletManager
   startingBalance: 100
-  useSavedBalance: 0
+  useSavedBalance: 1
   winChanceBonus: 0
   payoutMultiplierBonus: 0
   lossRefundRatio: 0
