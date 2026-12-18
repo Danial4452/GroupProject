@@ -93,6 +93,7 @@ public class WalletManager : MonoBehaviour
     {
         PlayerPrefs.DeleteKey(BalanceKey);
         Balance = startingBalance;
+        PlayerPrefs.Save();
         OnBalanceChanged?.Invoke(Balance);
     }
 
