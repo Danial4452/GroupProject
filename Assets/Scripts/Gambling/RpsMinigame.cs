@@ -14,6 +14,7 @@ public class RpsMinigame : MonoBehaviour
     [SerializeField] private Behaviour playerMovement;
 
     private bool isRoundActive;
+    private int currentBet;
 
     public bool IsRoundActive => isRoundActive;
 
@@ -22,44 +23,39 @@ public class RpsMinigame : MonoBehaviour
         int bet = betAmount > 0 ? betAmount : defaultBet;
         if (WalletManager.Instance == null || !WalletManager.Instance.TrySpend(bet))
         {
-            Debug.Log("Не хватает баланса для ставки.");
+            Debug.Log("Not enough balance for bet.");
             return;
         }
 
+        currentBet = bet;
         isRoundActive = true;
         SetPlayerMovementEnabled(false);
-        Debug.Log($"Раунд Цуефа начался. Ставка: ${bet}. Выберите: 0 — Камень, 1 — Бумага, 2 — Ножницы.");
+        Debug.Log($"RPS round started. Bet: ${currentBet}. Choose: 0 - Rock, 1 - Paper, 2 - Scissors.");
     }
 
     public void PlayTurn(Choice playerChoice)
     {
-        if (!isRoundActive || WalletManager.Instance == null)
-        {
-            return;
-        }
+        if (!isRoundActive || WalletManager.Instance == null) return;
 
         Choice npcChoice = GetNpcChoice(playerChoice);
         int outcome = CompareChoices(playerChoice, npcChoice);
 
         if (outcome > 0)
         {
-            int payout = Mathf.RoundToInt(defaultBet * (baseWinMultiplier + WalletManager.Instance.PayoutMultiplierBonus));
+            int payout = Mathf.RoundToInt(currentBet * (baseWinMultiplier + WalletManager.Instance.PayoutMultiplierBonus));
             WalletManager.Instance.AddFunds(payout);
-            Debug.Log($"Победа! Игрок: {playerChoice}, NPC: {npcChoice}. Выплата: +${payout}");
+            Debug.Log($"Win! Player: {playerChoice}, NPC: {npcChoice}. Payout: +${payout}");
         }
         else if (outcome == 0)
         {
-            WalletManager.Instance.AddFunds(defaultBet);
-            Debug.Log($"Ничья! Оба выбрали {playerChoice}. Ставка ${defaultBet} возвращена.");
+            WalletManager.Instance.AddFunds(currentBet);
+            Debug.Log($"Draw! Both chose {playerChoice}. Bet ${currentBet} refunded.");
         }
         else
         {
-            int refund = Mathf.RoundToInt(defaultBet * WalletManager.Instance.LossRefundRatio);
-            if (refund > 0)
-            {
-                WalletManager.Instance.AddFunds(refund);
-            }
-            Debug.Log($"Поражение. Игрок: {playerChoice}, NPC: {npcChoice}. Возврат по страховке: ${refund}");
+            int refund = Mathf.RoundToInt(currentBet * WalletManager.Instance.LossRefundRatio);
+            if (refund > 0) WalletManager.Instance.AddFunds(refund);
+            Debug.Log($"Loss. Player: {playerChoice}, NPC: {npcChoice}. Insurance refund: ${refund}");
         }
 
         EndRound();
@@ -68,6 +64,8 @@ public class RpsMinigame : MonoBehaviour
     public void EndRound()
     {
         isRoundActive = false;
+        currentBet = 0;
+        WalletManager.Instance?.ConsumeRoundBuffs();
         SetPlayerMovementEnabled(true);
     }
 
@@ -82,22 +80,16 @@ public class RpsMinigame : MonoBehaviour
         return (Choice)Random.Range(0, 3);
     }
 
-    private static Choice GetLosingChoiceAgainst(Choice playerChoice)
+    private static Choice GetLosingChoiceAgainst(Choice playerChoice) => playerChoice switch
     {
-        return playerChoice switch
-        {
-            Choice.Rock => Choice.Scissors,
-            Choice.Paper => Choice.Rock,
-            _ => Choice.Paper
-        };
-    }
+        Choice.Rock => Choice.Scissors,
+        Choice.Paper => Choice.Rock,
+        _ => Choice.Paper
+    };
 
     private static int CompareChoices(Choice a, Choice b)
     {
-        if (a == b)
-        {
-            return 0;
-        }
+        if (a == b) return 0;
 
         bool aWins = (a == Choice.Rock && b == Choice.Scissors)
                      || (a == Choice.Paper && b == Choice.Rock)
@@ -107,9 +99,6 @@ public class RpsMinigame : MonoBehaviour
 
     private void SetPlayerMovementEnabled(bool enabled)
     {
-        if (playerMovement != null)
-        {
-            playerMovement.enabled = enabled;
-        }
+        if (playerMovement != null) playerMovement.enabled = enabled;
     }
 }
