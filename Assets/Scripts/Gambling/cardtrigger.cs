@@ -11,8 +11,8 @@ public class CardTrigger : MonoBehaviour
     {
         if (playerNearby &&
             cardMinigame != null &&
-            Keyboard.current != null &&
-            Keyboard.current.eKey.wasPressedThisFrame)
+            !GameplayLocks.Blocked &&
+            GameplayInput.InteractPressed())
         {
             cardMinigame.OpenMinigame();
         }
@@ -23,6 +23,7 @@ public class CardTrigger : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             playerNearby = true;
+            InteractPrompt.Report(this, true);
         }
     }
 
@@ -31,6 +32,9 @@ public class CardTrigger : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             playerNearby = false;
+            InteractPrompt.Clear(this);
         }
     }
+
+    private void OnDisable() => InteractPrompt.Clear(this);
 }

@@ -15,7 +15,7 @@ public class MainMenuController : MonoBehaviour
     void Start()
     {
         Time.timeScale = 1f;
-        GameplayLocks.SetPaused(false);
+        GameplayLocks.ClearAll();
 
         if (newGameButton != null) newGameButton.onClick.AddListener(NewGame);
         if (continueButton != null)

@@ -18,6 +18,19 @@ public static class GameplayLocks
         else Reasons.Remove(reason);
     }
 
+    public static void Set(Object owner, bool held)
+    {
+        if (owner == null) return;
+        Set("object:" + owner.GetEntityId().GetHashCode(), held);
+    }
+
+    public static void ClearAll()
+    {
+        Reasons.Clear();
+        IsPaused = false;
+        Time.timeScale = 1f;
+    }
+
     public static bool IsBlockedExcept(string reason)
     {
         if (IsPaused) return true;
@@ -28,6 +41,11 @@ public static class GameplayLocks
         }
 
         return false;
+    }
+
+    public static bool IsBlockedExcept(Object owner)
+    {
+        return owner == null || IsBlockedExcept("object:" + owner.GetEntityId().GetHashCode());
     }
 
     public static void SetPaused(bool paused)

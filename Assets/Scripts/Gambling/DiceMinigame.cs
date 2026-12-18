@@ -19,11 +19,13 @@ public class DiceMinigame : MonoBehaviour
 
     [Header("Settings")]
     [SerializeField] private float rollDuration = 1.2f;
-    [SerializeField] private int reward = 250;
+    [SerializeField] private int bet = 25;
+    [SerializeField] private int reward = 50;
     [SerializeField] private UnityEvent onWin;
 
     private bool isRolling;
     private bool hasWon;
+    private int EffectiveBet => GamblingRound.ScaledBet(bet);
 
     private readonly int[][] patterns =
     {
@@ -42,16 +44,18 @@ public class DiceMinigame : MonoBehaviour
         closeButton.onClick.AddListener(CloseMinigame);
 
         ShowDice(1);
+        hasWon = RunProgress.IsComplete("dice");
         dicePanel.SetActive(false);
     }
 
     public void OpenMinigame()
     {
         dicePanel.SetActive(true);
+        GameplayLocks.Set(this, true);
 
         statusText.text = hasWon
             ? "LEVEL COMPLETED!"
-            : "Choose BIG or SMALL";
+            : $"Choose BIG or SMALL - BET ${EffectiveBet}";
 
         SetButtons(!hasWon);
     }
@@ -61,7 +65,10 @@ public class DiceMinigame : MonoBehaviour
         if (isRolling) return;
 
         dicePanel.SetActive(false);
+        GameplayLocks.Set(this, false);
     }
+
+    private void OnDisable() => GameplayLocks.Set(this, false);
 
     public void ChooseSmall()
     {
@@ -77,16 +84,30 @@ public class DiceMinigame : MonoBehaviour
     {
         if (isRolling || hasWon) return;
 
-        StartCoroutine(RollDice(chooseBig));
+        WalletManager wallet = WalletManager.Instance;
+        if (wallet == null)
+        {
+            statusText.text = "Wallet not found!";
+            return;
+        }
+
+        int roundBet = EffectiveBet;
+        if (!wallet.TrySpend(roundBet))
+        {
+            statusText.text = $"Not enough money for ${roundBet} bet";
+            return;
+        }
+
+        StartCoroutine(RollDice(chooseBig, roundBet));
     }
 
-    private IEnumerator RollDice(bool chooseBig)
+    private IEnumerator RollDice(bool chooseBig, int roundBet)
     {
         isRolling = true;
         SetButtons(false);
         closeButton.interactable = false;
 
-        statusText.text = "Rolling...";
+        statusText.text = $"Rolling - BET ${roundBet}";
 
         float elapsed = 0f;
 
@@ -97,29 +118,36 @@ public class DiceMinigame : MonoBehaviour
             diceFace.localRotation =
                 Quaternion.Euler(0, 0, Random.Range(-15f, 15f));
 
-            yield return new WaitForSecondsRealtime(0.08f);
+            yield return new WaitForSeconds(0.08f);
 
             elapsed += 0.08f;
         }
 
         int result = Random.Range(1, 7);
+        bool won = chooseBig ? result >= 4 : result <= 3;
+        if (!won && GamblingRound.LuckSucceeds())
+        {
+            result = chooseBig ? Random.Range(4, 7) : Random.Range(1, 4);
+            won = true;
+        }
 
         ShowDice(result);
         diceFace.localRotation = Quaternion.identity;
-
-        bool resultIsBig = result >= 4;
-        bool won = chooseBig == resultIsBig;
 
         if (won)
     {
         if (WalletManager.Instance != null)
         {
-            WalletManager.Instance.AddFunds(reward);
+            int payout = GamblingRound.Payout(roundBet, (float)reward / Mathf.Max(1, bet));
+            WalletManager.Instance.AddFunds(payout);
 
             hasWon = true;
+            bool firstClear = RunProgress.Complete("dice");
 
             statusText.text =
-                $"Rolled {result} - YOU WIN! +${reward}";
+                firstClear
+                    ? $"Rolled {result} - YOU WIN! Net +${payout - roundBet}, level reward +${RunProgress.LevelClearReward}"
+                    : $"Rolled {result} - YOU WIN! Net +${payout - roundBet}";
 
             onWin?.Invoke();
         }
@@ -131,11 +159,15 @@ public class DiceMinigame : MonoBehaviour
     }
         else
         {
-            statusText.text =
-                $"Rolled {result} - Try again!";
+            int refund = GamblingRound.Refund(roundBet);
+            if (refund > 0) WalletManager.Instance?.AddFunds(refund);
+            statusText.text = refund > 0
+                ? $"Rolled {result} - Lost ${roundBet - refund} (refunded ${refund})"
+                : $"Rolled {result} - Lost ${roundBet}. Try again.";
         }
 
         isRolling = false;
+        GamblingRound.ConsumeBuffs();
         closeButton.interactable = true;
         SetButtons(!hasWon);
     }

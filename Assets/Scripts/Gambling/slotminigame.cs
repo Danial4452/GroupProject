@@ -22,13 +22,14 @@ public class SlotMinigame : MonoBehaviour
 
     [Header("Settings")]
     [SerializeField] private int bet = 50;
-    [SerializeField] private int pairReward = 100;
-    [SerializeField] private int jackpotReward = 500;
+    [SerializeField] private int pairReward = 60;
+    [SerializeField] private int jackpotReward = 240;
 
     [SerializeField] private UnityEvent onWin;
 
     private bool isSpinning;
     private bool hasWon;
+    private int EffectiveBet => GamblingRound.ScaledBet(bet);
 
     public bool IsCompleted => hasWon;
 
@@ -37,6 +38,7 @@ public class SlotMinigame : MonoBehaviour
         spinButton.onClick.AddListener(Spin);
         closeButton.onClick.AddListener(CloseMinigame);
 
+        hasWon = RunProgress.IsComplete("slots");
         slotPanel.SetActive(false);
     }
 
@@ -45,10 +47,11 @@ public class SlotMinigame : MonoBehaviour
         if (isSpinning) return;
 
         slotPanel.SetActive(true);
+        GameplayLocks.Set(this, true);
 
         statusText.text = hasWon
             ? "LEVEL COMPLETED!"
-            : "TRY YOUR LUCK";
+            : $"TRY YOUR LUCK - BET ${EffectiveBet}";
     }
 
     public void CloseMinigame()
@@ -56,7 +59,10 @@ public class SlotMinigame : MonoBehaviour
         if (isSpinning) return;
 
         slotPanel.SetActive(false);
+        GameplayLocks.Set(this, false);
     }
+
+    private void OnDisable() => GameplayLocks.Set(this, false);
 
     public void Spin()
     {
@@ -79,23 +85,30 @@ public class SlotMinigame : MonoBehaviour
             return;
         }
 
-        if (!WalletManager.Instance.TrySpend(bet))
+        if (bet <= 0)
+        {
+            statusText.text = "INVALID BET SETTINGS!";
+            return;
+        }
+
+        int roundBet = EffectiveBet;
+        if (!WalletManager.Instance.TrySpend(roundBet))
         {
             statusText.text = "NOT ENOUGH MONEY!";
             return;
         }
 
-        StartCoroutine(SpinRoutine());
+        StartCoroutine(SpinRoutine(roundBet));
     }
 
-    private IEnumerator SpinRoutine()
+    private IEnumerator SpinRoutine(int roundBet)
     {
         isSpinning = true;
 
         spinButton.interactable = false;
         closeButton.interactable = false;
 
-        statusText.text = "SPINNING...";
+        statusText.text = $"SPINNING... BET ${roundBet}";
 
         int a = 0;
         int b = 0;
@@ -115,33 +128,51 @@ public class SlotMinigame : MonoBehaviour
             reel2Image.sprite = slotSymbols[b];
             reel3Image.sprite = slotSymbols[c];
 
-            yield return new WaitForSecondsRealtime(0.08f);
+            yield return new WaitForSeconds(0.08f);
+        }
+
+        bool hasMatch = a == b || a == c || b == c;
+        if (!hasMatch && GamblingRound.LuckSucceeds())
+        {
+            c = b;
+            reel3Image.sprite = slotSymbols[c];
         }
 
         if (a == b && b == c)
         {
-            WalletManager.Instance.AddFunds(jackpotReward);
+            int payout = GamblingRound.Payout(roundBet, (float)jackpotReward / Mathf.Max(1, bet));
+            WalletManager.Instance.AddFunds(payout);
 
             statusText.text =
-                $"JACKPOT! +${jackpotReward - bet}";
+                $"JACKPOT! +${payout - roundBet}";
 
             if (!hasWon)
             {
                 hasWon = true;
+                bool firstClear = RunProgress.Complete("slots");
+                if (firstClear)
+                    statusText.text += $" | LEVEL REWARD +${RunProgress.LevelClearReward}";
                 onWin?.Invoke();
             }
         }
         else if (a == b || a == c || b == c)
         {
-            WalletManager.Instance.AddFunds(pairReward);
+            int payout = GamblingRound.Payout(roundBet, (float)pairReward / Mathf.Max(1, bet));
+            WalletManager.Instance.AddFunds(payout);
 
             statusText.text =
-                $"PAIR! +${pairReward - bet}";
+                $"PAIR! +${payout - roundBet}";
         }
         else
         {
-            statusText.text = $"NO MATCH! -${bet}";
+            int refund = GamblingRound.Refund(roundBet);
+            if (refund > 0) WalletManager.Instance.AddFunds(refund);
+            statusText.text = refund > 0
+                ? $"NO MATCH! -${roundBet - refund} (refunded ${refund})"
+                : $"NO MATCH! -${roundBet}";
         }
+
+        GamblingRound.ConsumeBuffs();
 
         isSpinning = false;
 

@@ -6,6 +6,8 @@ using UnityEngine.Events;
 
 public class CardMinigame : MonoBehaviour
 {
+    // With one of 13 ranks refunded on a tie, this keeps the no-buff return near 95%.
+    private const float TargetReturnPerCard = 11.35f;
     [Header("UI")]
     [SerializeField] private GameObject cardPanel;
     [SerializeField] private TMP_Text currentValue;
@@ -28,6 +30,7 @@ public class CardMinigame : MonoBehaviour
     private int wins;
     private bool isPlaying;
     private bool hasWon;
+    private int EffectiveBet => GamblingRound.ScaledBet(bet);
 
     private void Start()
     {
@@ -35,6 +38,8 @@ public class CardMinigame : MonoBehaviour
         higherButton.onClick.AddListener(ChooseHigher);
         closeButton.onClick.AddListener(CloseMinigame);
 
+        wins = RunProgress.GetWins("cards");
+        hasWon = RunProgress.IsComplete("cards");
         currentCard = Random.Range(1, 14);
 
         UpdateUI();
@@ -46,10 +51,11 @@ public class CardMinigame : MonoBehaviour
         if (cardPanel.activeSelf) return;
 
         cardPanel.SetActive(true);
+        GameplayLocks.Set(this, true);
 
         statusText.text = hasWon
             ? "LEVEL COMPLETED!"
-            : "Choose higher or lower";
+            : $"Choose higher or lower. Payout changes with odds. Bet ${EffectiveBet}";
 
         UpdateUI();
         SetButtons(!hasWon);
@@ -60,7 +66,10 @@ public class CardMinigame : MonoBehaviour
         if (isPlaying) return;
 
         cardPanel.SetActive(false);
+        GameplayLocks.Set(this, false);
     }
+
+    private void OnDisable() => GameplayLocks.Set(this, false);
 
     public void ChooseHigher()
     {
@@ -82,68 +91,93 @@ public class CardMinigame : MonoBehaviour
             return;
         }
 
-        if (!WalletManager.Instance.TrySpend(bet))
+        int roundBet = EffectiveBet;
+        int favorableCards = higher ? 13 - currentCard : currentCard - 1;
+        if (favorableCards <= 0)
+        {
+            statusText.text = "Choose the other direction";
+            return;
+        }
+
+        if (!WalletManager.Instance.TrySpend(roundBet))
         {
             statusText.text = "Not enough money!";
             return;
         }
 
-        StartCoroutine(RevealCard(higher));
+        float winMultiplier = TargetReturnPerCard / favorableCards;
+        StartCoroutine(RevealCard(higher, roundBet, winMultiplier));
     }
 
-    private IEnumerator RevealCard(bool higher)
+    private IEnumerator RevealCard(bool higher, int roundBet, float winMultiplier)
     {
         isPlaying = true;
         SetButtons(false);
         closeButton.interactable = false;
 
-        statusText.text = "Drawing card...";
+        statusText.text = $"Drawing card... WIN PAYOUT x{winMultiplier:0.00}";
 
         for (int i = 0; i < 10; i++)
         {
             nextValue.text =
                 CardName(Random.Range(1, 14));
 
-            yield return new WaitForSecondsRealtime(0.08f);
+            yield return new WaitForSeconds(0.08f);
         }
 
         int nextCard = Random.Range(1, 14);
-        nextValue.text = CardName(nextCard);
-
         bool tie = nextCard == currentCard;
-
         bool won = higher
             ? nextCard > currentCard
             : nextCard < currentCard;
 
+        if (!tie && !won && GamblingRound.LuckSucceeds())
+        {
+            nextCard = higher ? currentCard + 1 : currentCard - 1;
+            won = true;
+        }
+
+        nextValue.text = CardName(nextCard);
+
         if (tie)
         {
-            WalletManager.Instance.AddFunds(bet);
+            WalletManager.Instance.AddFunds(roundBet);
             statusText.text = "DRAW - Bet refunded";
         }
         else if (won)
         {
-            WalletManager.Instance.AddFunds(bet * 2);
+            int payout = GamblingRound.Payout(roundBet, winMultiplier);
+            WalletManager.Instance.AddFunds(payout);
             wins++;
+            RunProgress.SetWins("cards", wins);
 
-            statusText.text = $"YOU WIN! +${bet}";
+            statusText.text = $"YOU WIN! +${payout - roundBet}";
 
             if (wins >= requiredWins)
             {
-                hasWon = true;
-                statusText.text = "LEVEL COMPLETED!";
+                bool firstClear = RunProgress.Complete("cards");
+                hasWon = RunProgress.IsComplete("cards");
+                statusText.text = firstClear
+                    ? $"LEVEL COMPLETED! +${payout - roundBet} +${RunProgress.LevelClearReward} reward"
+                    : $"LEVEL COMPLETED! +${payout - roundBet}";
                 onWin?.Invoke();
             }
         }
         else
         {
-            statusText.text = $"YOU LOSE! -${bet}";
+            int refund = GamblingRound.Refund(roundBet);
+            if (refund > 0) WalletManager.Instance.AddFunds(refund);
+            statusText.text = refund > 0
+                ? $"YOU LOSE! -${roundBet - refund} (refunded ${refund})"
+                : $"YOU LOSE! -${roundBet}";
         }
+
+        GamblingRound.ConsumeBuffs();
 
         winsText.text =
             $"WINS: {wins}/{requiredWins}";
 
-        yield return new WaitForSecondsRealtime(1.2f);
+        yield return new WaitForSeconds(1.2f);
 
         currentCard = nextCard;
         UpdateUI();
@@ -169,14 +203,14 @@ public class CardMinigame : MonoBehaviour
     {
         currentValue.text = CardName(currentCard);
         nextValue.text = "?";
-        betText.text = $"BET: ${bet}";
+        betText.text = $"BET: ${EffectiveBet}";
         winsText.text =
             $"WINS: {wins}/{requiredWins}";
     }
 
     private void SetButtons(bool enabled)
     {
-        lowerButton.interactable = enabled;
-        higherButton.interactable = enabled;
+        lowerButton.interactable = enabled && currentCard > 1;
+        higherButton.interactable = enabled && currentCard < 13;
     }
 }

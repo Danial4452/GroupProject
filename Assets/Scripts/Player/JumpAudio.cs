@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(AudioSource))]
 public class JumpAudio : MonoBehaviour
@@ -25,7 +24,7 @@ public class JumpAudio : MonoBehaviour
 
         bool isGroundedNow = Mathf.Abs(playerRb.linearVelocity.y) <= velocityThreshold;
 
-        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame && isGroundedNow && wasGroundedLastFrame)
+        if (GameplayInput.JumpPressed() && isGroundedNow && wasGroundedLastFrame)
         {
             audioSource.PlayOneShot(jumpClip);
         }

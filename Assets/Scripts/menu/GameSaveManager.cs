@@ -81,8 +81,9 @@ public class GameSaveManager : MonoBehaviour
     public void StartNewGame()
     {
         Time.timeScale = 1f;
-        GameplayLocks.SetPaused(false);
+        GameplayLocks.ClearAll();
         RunProgress.Reset();
+        PlayerPrefs.DeleteKey("Hud_AllowancesLeft");
         PlayerPrefs.DeleteKey(LastSceneKey);
         PlayerPrefs.DeleteKey(PosXKey);
         PlayerPrefs.DeleteKey(PosYKey);
@@ -97,7 +98,7 @@ public class GameSaveManager : MonoBehaviour
         if (!HasSavedGame()) return;
 
         Time.timeScale = 1f;
-        GameplayLocks.SetPaused(false);
+        GameplayLocks.ClearAll();
         string sceneName = PlayerPrefs.GetString(LastSceneKey, firstLevelSceneName);
         SceneManager.LoadScene(sceneName);
     }

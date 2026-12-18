@@ -18,9 +18,12 @@ public class RouletteMinigame : MonoBehaviour
 
     private int wins;
     private bool isSpinning;
+    private int EffectiveBet => GamblingRound.ScaledBet(betAmount);
 
     private void OnEnable()
     {
+        wins = RunProgress.GetWins("roulette");
+        GameplayLocks.Set(this, panel != null && panel.activeSelf);
         if (redButton != null) redButton.onClick.AddListener(() => PlaceBet(true));
         if (blackButton != null) blackButton.onClick.AddListener(() => PlaceBet(false));
         if (closeButton != null) closeButton.onClick.AddListener(Close);
@@ -32,12 +35,15 @@ public class RouletteMinigame : MonoBehaviour
         if (redButton != null) redButton.onClick.RemoveAllListeners();
         if (blackButton != null) blackButton.onClick.RemoveAllListeners();
         if (closeButton != null) closeButton.onClick.RemoveAllListeners();
+        GameplayLocks.Set(this, false);
     }
 
     public void Close()
     {
+        if (isSpinning) return;
         if (panel != null) panel.SetActive(false);
         else gameObject.SetActive(false);
+        GameplayLocks.Set(this, false);
     }
 
     private void PlaceBet(bool betRed)
@@ -45,8 +51,8 @@ public class RouletteMinigame : MonoBehaviour
         if (isSpinning || wheel == null) return;
 
         var wallet = WalletManager.Instance;
-        int effectiveBet = wallet != null && wallet.Balance < betAmount ? wallet.Balance : betAmount;
-        if (effectiveBet <= 0 || (wallet != null && !wallet.TrySpend(effectiveBet)))
+        int effectiveBet = EffectiveBet;
+        if (wallet == null || !wallet.TrySpend(effectiveBet))
         {
             if (statusText != null) statusText.text = "Not enough balance";
             return;
@@ -57,6 +63,11 @@ public class RouletteMinigame : MonoBehaviour
         if (statusText != null) statusText.text = "Spinning...";
 
         int targetIndex = Random.Range(0, wheel.NumbersCount);
+        int targetNumber = wheel.GetNumber(targetIndex);
+        bool targetWins = targetNumber != 0 && wheel.IsRed(targetNumber) == betRed;
+        if (!targetWins && GamblingRound.LuckSucceeds())
+            targetIndex = FindWinningIndex(betRed);
+
         wheel.SpinToIndex(targetIndex, 2.2f, index =>
         {
             int number = wheel.GetNumber(index);
@@ -67,16 +78,26 @@ public class RouletteMinigame : MonoBehaviour
             if (won)
             {
                 wins++;
+                RunProgress.SetWins("roulette", wins);
+                bool firstClear = false;
+                if (wins >= winsToComplete)
+                {
+                    firstClear = RunProgress.Complete("roulette");
+                }
                 float mult = 2f + (wallet != null ? wallet.PayoutMultiplierBonus : 0f);
                 int payout = Mathf.RoundToInt(effectiveBet * mult);
                 AddToWallet(wallet, payout);
                 wallet?.ConsumeRoundBuffs();
-                if (statusText != null) statusText.text = $"Win! +${payout}";
+                if (statusText != null)
+                    statusText.text = wins >= winsToComplete
+                        ? firstClear
+                            ? $"LEVEL COMPLETED! Net +${payout - effectiveBet} +${RunProgress.LevelClearReward} reward"
+                            : $"LEVEL COMPLETED! Net +${payout - effectiveBet}"
+                        : $"Win! Net +${payout - effectiveBet}";
             }
             else
             {
-                float refundRatio = wallet != null ? wallet.LossRefundRatio : 0f;
-                int refund = Mathf.RoundToInt(effectiveBet * refundRatio);
+                int refund = GamblingRound.Refund(effectiveBet);
                 if (refund > 0) AddToWallet(wallet, refund);
                 wallet?.ConsumeRoundBuffs();
                 if (statusText != null) statusText.text = refund > 0 ? $"Refunded ${refund}" : "Lost";
@@ -94,6 +115,18 @@ public class RouletteMinigame : MonoBehaviour
         wallet.AddFunds(amount);
     }
 
+    private int FindWinningIndex(bool betRed)
+    {
+        for (int i = 0; i < wheel.NumbersCount; i++)
+        {
+            int number = wheel.GetNumber(i);
+            if (number != 0 && wheel.IsRed(number) == betRed)
+                return i;
+        }
+
+        return Random.Range(0, wheel.NumbersCount);
+    }
+
     private void SetButtonsInteractable(bool value)
     {
         if (redButton != null) redButton.interactable = value;
@@ -102,7 +135,7 @@ public class RouletteMinigame : MonoBehaviour
 
     private void RefreshTexts()
     {
-        if (betText != null) betText.text = $"BET: ${betAmount}";
+        if (betText != null) betText.text = $"BET: ${EffectiveBet}";
         if (winsText != null) winsText.text = $"WINS: {wins}/{winsToComplete}";
     }
 }

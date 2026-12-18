@@ -17,10 +17,12 @@ public class RpsMinigame : MonoBehaviour
     private int currentBet;
 
     public bool IsRoundActive => isRoundActive;
+    public int CurrentBet => currentBet;
+    public bool IsLevelComplete => RunProgress.IsComplete("rps");
 
     public void StartRound(int betAmount = -1)
     {
-        int bet = betAmount > 0 ? betAmount : defaultBet;
+        int bet = GamblingRound.ScaledBet(betAmount > 0 ? betAmount : defaultBet);
         if (WalletManager.Instance == null || !WalletManager.Instance.TrySpend(bet))
         {
             Debug.Log("Not enough balance for bet.");
@@ -42,8 +44,10 @@ public class RpsMinigame : MonoBehaviour
 
         if (outcome > 0)
         {
-            int payout = Mathf.RoundToInt(currentBet * (baseWinMultiplier + WalletManager.Instance.PayoutMultiplierBonus));
+            int payout = GamblingRound.Payout(currentBet, baseWinMultiplier);
             WalletManager.Instance.AddFunds(payout);
+            RunProgress.SetWins("rps", RunProgress.GetWins("rps") + 1);
+            RunProgress.Complete("rps");
             Debug.Log($"Win! Player: {playerChoice}, NPC: {npcChoice}. Payout: +${payout}");
         }
         else if (outcome == 0)
@@ -53,7 +57,7 @@ public class RpsMinigame : MonoBehaviour
         }
         else
         {
-            int refund = Mathf.RoundToInt(currentBet * WalletManager.Instance.LossRefundRatio);
+            int refund = GamblingRound.Refund(currentBet);
             if (refund > 0) WalletManager.Instance.AddFunds(refund);
             Debug.Log($"Loss. Player: {playerChoice}, NPC: {npcChoice}. Insurance refund: ${refund}");
         }

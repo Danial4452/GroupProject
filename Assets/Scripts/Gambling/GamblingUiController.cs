@@ -39,6 +39,7 @@ public class GamblingUiController : MonoBehaviour
         {
             rpsPanel.SetActive(false);
         }
+        GameplayLocks.Set(this, false);
 
         SyncBalance(force: true);
     }
@@ -51,6 +52,7 @@ public class GamblingUiController : MonoBehaviour
         if (closeButton != null) closeButton.onClick.RemoveAllListeners();
         if (winBuffButton != null) winBuffButton.onClick.RemoveAllListeners();
         if (multBuffButton != null) multBuffButton.onClick.RemoveAllListeners();
+        GameplayLocks.Set(this, false);
     }
 
     private void LateUpdate()
@@ -64,6 +66,7 @@ public class GamblingUiController : MonoBehaviour
         {
             rpsPanel.SetActive(true);
         }
+        GameplayLocks.Set(this, true);
 
         if (rpsMinigame != null && !rpsMinigame.IsRoundActive)
         {
@@ -72,7 +75,9 @@ public class GamblingUiController : MonoBehaviour
 
         if (statusText != null)
         {
-            statusText.text = "RPS active: choose Rock, Paper or Scissors";
+            statusText.text = rpsMinigame != null && rpsMinigame.IsRoundActive
+                ? $"RPS: choose Rock, Paper or Scissors. Bet: ${rpsMinigame.CurrentBet}"
+                : "Not enough balance to start the RPS round";
         }
 
         SyncBalance(force: true);
@@ -89,6 +94,7 @@ public class GamblingUiController : MonoBehaviour
         {
             rpsPanel.SetActive(false);
         }
+        GameplayLocks.Set(this, false);
     }
 
     private void PlayChoice(RpsMinigame.Choice choice)
@@ -98,9 +104,16 @@ public class GamblingUiController : MonoBehaviour
         if (!rpsMinigame.IsRoundActive)
         {
             rpsMinigame.StartRound();
+            if (!rpsMinigame.IsRoundActive)
+            {
+                if (statusText != null) statusText.text = "Not enough balance to start the RPS round";
+                return;
+            }
         }
 
-        int beforeBalance = WalletManager.Instance != null ? WalletManager.Instance.Balance : 0;
+        int beforeBalance = WalletManager.Instance != null
+            ? WalletManager.Instance.Balance + rpsMinigame.CurrentBet
+            : 0;
         rpsMinigame.PlayTurn(choice);
         int afterBalance = WalletManager.Instance != null ? WalletManager.Instance.Balance : beforeBalance;
 
@@ -108,7 +121,9 @@ public class GamblingUiController : MonoBehaviour
         {
             int delta = afterBalance - beforeBalance;
             string sign = delta >= 0 ? "+" : "";
-            statusText.text = $"You picked {choice} | Result: {sign}${delta}";
+            statusText.text = rpsMinigame.IsLevelComplete
+                ? $"Level cleared! Balance change: {sign}${delta}"
+                : $"You picked {choice} | Result: {sign}${delta}";
         }
 
         SyncBalance(force: true);

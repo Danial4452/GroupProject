@@ -103,7 +103,7 @@ public class BuffShop : MonoBehaviour
         TrySubscribeWallet();
         var w = WalletManager.Instance;
         if (w == null || w.PayoutMultiplierBonus > 0f || !w.TrySpend(multiplierBuffCost)) return;
-        w.ApplyMultiplierBuff(0.5f);
+        w.ApplyMultiplierBuff(0.25f);
         RefreshUI();
     }
 
@@ -112,7 +112,7 @@ public class BuffShop : MonoBehaviour
         TrySubscribeWallet();
         var w = WalletManager.Instance;
         if (w == null || w.LossRefundRatio > 0f || !w.TrySpend(insuranceBuffCost)) return;
-        w.ApplyInsuranceBuff(0.5f);
+        w.ApplyInsuranceBuff(0.35f);
         RefreshUI();
     }
 

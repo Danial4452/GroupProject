@@ -29,26 +29,29 @@ public class PlayerMovement : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
 
         rb.freezeRotation = true;
+        SessionHud.Ensure();
+    }
+
+    void Start()
+    {
+        if (GameSaveManager.TryGetSavedPosition(out Vector2 savedPosition))
+        {
+            rb.position = savedPosition;
+            transform.position = savedPosition;
+        }
     }
 
     void Update()
     {
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return;
-
-        horizontalInput = 0f;
-
-        if (keyboard.aKey.isPressed ||
-            keyboard.leftArrowKey.isPressed)
+        if (GameplayLocks.Blocked)
         {
-            horizontalInput = -1f;
+            horizontalInput = 0f;
+            jumpRequested = false;
+            if (animator != null) animator.SetBool("isMoving", false);
+            return;
         }
 
-        if (keyboard.dKey.isPressed ||
-            keyboard.rightArrowKey.isPressed)
-        {
-            horizontalInput = 1f;
-        }
+        horizontalInput = GameplayInput.MoveAxis();
 
         bool isGrounded = IsGrounded();
 
@@ -61,7 +64,7 @@ public class PlayerMovement : MonoBehaviour
             canJump = true;
         }
 
-        if (keyboard.spaceKey.wasPressedThisFrame &&
+        if (GameplayInput.JumpPressed() &&
             isGrounded &&
             canJump &&
             !jumpRequested)
@@ -102,6 +105,16 @@ public class PlayerMovement : MonoBehaviour
 
             jumpRequested = false;
         }
+    }
+
+    void OnApplicationPause(bool paused)
+    {
+        if (paused) GameSaveManager.SaveSession(transform);
+    }
+
+    void OnApplicationQuit()
+    {
+        GameSaveManager.SaveSession(transform);
     }
 
     bool IsGrounded()

@@ -10,8 +10,9 @@ public class RouletteTrigger : MonoBehaviour
     private void Update()
     {
         if (playerInRange &&
-            Keyboard.current != null &&
-            Keyboard.current.eKey.wasPressedThisFrame)
+            roulettePanel != null &&
+            !GameplayLocks.Blocked &&
+            GameplayInput.InteractPressed())
         {
             roulettePanel.SetActive(true);
         }
@@ -20,12 +21,20 @@ public class RouletteTrigger : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.CompareTag("Player"))
+        {
             playerInRange = true;
+            InteractPrompt.Report(this, true);
+        }
     }
 
     private void OnTriggerExit2D(Collider2D other)
     {
         if (other.CompareTag("Player"))
+        {
             playerInRange = false;
+            InteractPrompt.Clear(this);
+        }
     }
+
+    private void OnDisable() => InteractPrompt.Clear(this);
 }

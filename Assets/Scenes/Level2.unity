@@ -684,6 +684,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelTrigger
   levelPanel: {fileID: 0}
   gamblingUi: {fileID: 0}
+  saveManager: {fileID: 0}
 --- !u!61 &33352821
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -10206,7 +10207,8 @@ MonoBehaviour:
   - {fileID: 12234529}
   diceFace: {fileID: 1394950563}
   rollDuration: 1.2
-  reward: 250
+  bet: 25
+  reward: 50
   onWin:
     m_PersistentCalls:
       m_Calls: []
@@ -10274,8 +10276,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 13bb39c0777544892ab244333ff1489b, type: 3}
   - {fileID: 21300000, guid: 10a1b8054806840b880ccd82f7e7898b, type: 3}
   bet: 50
-  pairReward: 100
-  jackpotReward: 500
+  pairReward: 60
+  jackpotReward: 240
   onWin:
     m_PersistentCalls:
       m_Calls: []
@@ -17050,6 +17052,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelTrigger
   levelPanel: {fileID: 1569304266}
   gamblingUi: {fileID: 1761616518}
+  saveManager: {fileID: 0}
 --- !u!1 &1442873394
 GameObject:
   m_ObjectHideFlags: 0
@@ -17273,6 +17276,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelTrigger
   levelPanel: {fileID: 0}
   gamblingUi: {fileID: 0}
+  saveManager: {fileID: 0}
 --- !u!61 &1454079096
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -19117,7 +19121,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SPIN - $50
+  m_text: SPIN
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -19366,7 +19370,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "2 MATCH: $100 \xB7 3 MATCH: $500"
+  m_text: "2 MATCH: $60 \xB7 3 MATCH: $240"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -20786,6 +20790,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelTrigger
   levelPanel: {fileID: 0}
   gamblingUi: {fileID: 0}
+  saveManager: {fileID: 0}
 --- !u!61 &1790725364
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -22739,6 +22744,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelTrigger
   levelPanel: {fileID: 0}
   gamblingUi: {fileID: 0}
+  saveManager: {fileID: 0}
 --- !u!61 &1935037671
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -25116,7 +25122,7 @@ Transform:
   m_GameObject: {fileID: 2124605992}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 5.2, y: 2.7, z: 0}
+  m_LocalPosition: {x: 5.42, y: 2.54, z: 0}
   m_LocalScale: {x: 1.9, y: 1.9, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children: []

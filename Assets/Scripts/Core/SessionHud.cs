@@ -10,7 +10,6 @@ public class SessionHud : MonoBehaviour
     static readonly Color ButtonInk = new Color(0.24f, 0.17f, 0.34f, 1f);
 
     const string AllowanceKey = "Hud_AllowancesLeft";
-    const string BalanceKey = "Wallet_Balance";
     const int DefaultAllowances = 3;
 
     GameObject pauseRoot;
@@ -39,6 +38,11 @@ public class SessionHud : MonoBehaviour
         fullscreenToggle.SetIsOnWithoutNotify(fullscreen);
         volumeLabel.text = Percent(volume);
         pauseRoot.SetActive(false);
+    }
+
+    void Start()
+    {
+        RunProgress.GrantPendingClearRewards();
     }
 
     void Update()
@@ -93,12 +97,14 @@ public class SessionHud : MonoBehaviour
 
         WalletManager wallet = WalletManager.Instance;
         int left = wallet != null ? GetAllowancesLeft() : 0;
-        bool broke = wallet != null && wallet.Balance < 25;
+        int minimumBet = GamblingRound.ScaledBet(25);
+        bool broke = wallet != null && wallet.Balance < minimumBet;
+        int allowance = wallet != null ? Mathf.Max(40, minimumBet - wallet.Balance) : 40;
         allowanceButton.interactable = wallet != null && left > 0 && broke;
         allowanceLabel.text = left <= 0
             ? "Allowance used up"
             : broke
-                ? $"Claim $40 allowance ({left} left)"
+                ? $"Claim ${allowance} allowance ({left} left)"
                 : $"Allowance ready if you go broke ({left} left)";
     }
 
@@ -106,10 +112,10 @@ public class SessionHud : MonoBehaviour
     {
         WalletManager wallet = WalletManager.Instance;
         int left = GetAllowancesLeft();
-        if (wallet == null || left <= 0 || wallet.Balance >= 25) return;
+        int minimumBet = GamblingRound.ScaledBet(25);
+        if (wallet == null || left <= 0 || wallet.Balance >= minimumBet) return;
 
-        int nextBalance = wallet.Balance + 40;
-        PlayerPrefs.SetInt(BalanceKey, nextBalance);
+        wallet.AddFunds(Mathf.Max(40, minimumBet - wallet.Balance));
         PlayerPrefs.SetInt(AllowanceKey, left - 1);
         PlayerPrefs.Save();
 

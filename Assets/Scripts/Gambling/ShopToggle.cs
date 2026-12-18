@@ -22,6 +22,7 @@ public class ShopToggle : MonoBehaviour
         {
             toggleButton.onClick.AddListener(ToggleShop);
         }
+        GameplayLocks.Set(this, shopPanel != null && shopPanel.activeSelf);
     }
 
     private void OnDisable()
@@ -30,11 +31,12 @@ public class ShopToggle : MonoBehaviour
         {
             toggleButton.onClick.RemoveListener(ToggleShop);
         }
+        GameplayLocks.Set(this, false);
     }
 
     private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame)
+        if (GameplayInput.ShopPressed() && !GameplayLocks.IsBlockedExcept(this))
         {
             ToggleShop();
         }
@@ -43,12 +45,15 @@ public class ShopToggle : MonoBehaviour
     public void ToggleShop()
     {
         if (shopPanel == null) return;
-        shopPanel.SetActive(!shopPanel.activeSelf);
+        bool open = !shopPanel.activeSelf;
+        shopPanel.SetActive(open);
+        GameplayLocks.Set(this, open);
     }
 
     public void CloseShop()
     {
         if (shopPanel == null) return;
         shopPanel.SetActive(false);
+        GameplayLocks.Set(this, false);
     }
 }

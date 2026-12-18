@@ -11,9 +11,7 @@ public class LevelTrigger : MonoBehaviour
 
     void Update()
     {
-        if (playerNearby &&
-            Keyboard.current != null &&
-            Keyboard.current.eKey.wasPressedThisFrame)
+        if (playerNearby && !GameplayLocks.Blocked && GameplayInput.InteractPressed())
         {
             OpenLevel();
         }
@@ -24,6 +22,7 @@ public class LevelTrigger : MonoBehaviour
         if (other.GetComponent<PlayerMovement>() != null)
         {
             playerNearby = true;
+            InteractPrompt.Report(this, true);
             Debug.Log("Press E to Play");
         }
     }
@@ -33,6 +32,7 @@ public class LevelTrigger : MonoBehaviour
         if (other.GetComponent<PlayerMovement>() != null)
         {
             playerNearby = false;
+            InteractPrompt.Clear(this);
         }
     }
 
@@ -60,5 +60,10 @@ public class LevelTrigger : MonoBehaviour
         var manager = saveManager != null ? saveManager : FindFirstObjectByType<GameSaveManager>();
         if (manager != null)
             manager.SaveCurrentProgress();
+    }
+
+    private void OnDisable()
+    {
+        InteractPrompt.Clear(this);
     }
 }
