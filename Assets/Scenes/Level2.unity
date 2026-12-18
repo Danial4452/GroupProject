@@ -19877,6 +19877,7 @@ GameObject:
   - component: {fileID: 1712161853}
   - component: {fileID: 1712161855}
   - component: {fileID: 1712161854}
+  - component: {fileID: 1712161856}
   m_Layer: 5
   m_Name: roulettepanel
   m_TagString: Untagged
@@ -19951,6 +19952,29 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1712161852}
   m_CullTransparentMesh: 1
+--- !u!114 &1712161856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1712161852}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02fcd39434b8344118e3aca41decf6e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RouletteMinigame
+  wheel: {fileID: 670991983}
+  panel: {fileID: 1712161852}
+  redButton: {fileID: 1841357039}
+  blackButton: {fileID: 2065954068}
+  closeButton: {fileID: 2034963426}
+  statusText: {fileID: 2146808734}
+  resultText: {fileID: 1396265575}
+  betText: {fileID: 908903908}
+  winsText: {fileID: 798953488}
+  betAmount: 25
+  winsToComplete: 2
 --- !u!1 &1719386535
 GameObject:
   m_ObjectHideFlags: 0
